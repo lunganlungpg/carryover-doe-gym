@@ -1,0 +1,9 @@
+trial,random,williams,greedy,learned,lookahead,worst_tenth_williams,worst_tenth_greedy
+no dropout,0.315,0.181,0.202,0.189,0.2,0.181,0.209
+5 % leave after each period,0.363,0.21,0.23,0.214,0.228,0.244,0.265
+15 % leave,0.523,0.316,0.308,0.287,0.302,0.532,0.408
+25 % leave,0.798,0.581,0.435,0.418,0.438,2.45,0.65
+"15 %, six periods",0.328,0.261,0.207,0.199,0.215,0.443,0.281
+"15 %, correlated errors (0.6)",0.277,0.18,0.165,0.155,0.165,0.293,0.222
+"15 %, units drift apart",0.685,0.45,0.402,0.389,0.396,0.748,0.514
+"15 %, carry-over lasts two periods",0.495,0.484,0.298,0.274,0.294,1.37,0.416
