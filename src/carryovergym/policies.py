@@ -112,6 +112,55 @@ def clone(env: CrossoverEnv) -> CrossoverEnv:
     return e
 
 
+def resume(trial: Trial, plan, active=None, rng=None) -> CrossoverEnv:
+    """The environment in the state of a real trial that is under way.
+
+    plan: one line per unit, one column per period, with the treatments given so far and -1
+    where nothing was given (yet). active: False for units that have left. By default these are
+    the units without a treatment in the last period that has begun, which is right between two
+    periods. In the middle of a period, say who is still there.
+    """
+    plan = np.array(plan, int)
+    if plan.shape != (trial.units, trial.periods):
+        raise ValueError(f"the plan needs {trial.units} units x {trial.periods} periods")
+    if plan.min() < -1 or plan.max() >= trial.treatments:
+        raise ValueError(f"treatments are 0 to {trial.treatments - 1}, or -1")
+    given = plan >= 0
+    if np.any(given[:, 1:] & ~given[:, :-1]):
+        raise ValueError("a unit cannot return after it missed a period")
+    started = np.flatnonzero(given.any(0))
+    last = int(started[-1]) if len(started) else 0
+    if active is None:
+        active = given[:, last] if len(started) else np.ones(trial.units, bool)
+    active = np.array(active, bool)
+    env = CrossoverEnv(trial)
+    env.reset(seed=None if rng is None else int(rng.integers(2**32)))
+    for p in range(last + 1):
+        for u in np.flatnonzero(given[:, p]):
+            env.precision.observe(int(u), p, int(plan[u, p]), plan[u])
+            if p > 0:
+                env.pairs[plan[u, p - 1], plan[u, p]] += 1
+    waiting = np.flatnonzero(active & ~given[:, last])
+    if len(waiting) == 0 and last + 1 < trial.periods:
+        last += 1
+        waiting = np.flatnonzero(active)
+    env.plan, env.active, env.period = plan, active, last
+    env.queue = [int(u) for u in waiting]
+    return env
+
+
+def suggest(trial: Trial, plan, active=None, policy: Policy = greedy, rng=None) -> dict[int, int]:
+    """Treatments for the units that wait for one in the current period: {unit: treatment}."""
+    rng = np.random.default_rng(0) if rng is None else rng
+    env, out = resume(trial, plan, active, rng), {}
+    period = env.period
+    while not env.done and env.period == period:
+        u = env.unit
+        out[u] = policy(env, rng)
+        env.step(out[u])
+    return out
+
+
 def run(trial: Trial, policy: Policy, seed: int) -> float:
     """Average variance of a treatment comparison at the end of one trial."""
     env = CrossoverEnv(trial)
