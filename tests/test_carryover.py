@@ -158,3 +158,37 @@ def test_bad_settings():
     env.reset()
     with pytest.raises(ValueError):
         env.step(9)
+
+
+def test_a_real_trial_can_be_continued():
+    """The state built from the record is the state that the environment was in."""
+    trial = G.Trial(treatments=3, units=9, periods=5, dropout=0.2, rho=0.3, order=2)
+    env = G.CrossoverEnv(trial)
+    env.reset(seed=3)
+    rng = np.random.default_rng(3)
+    while not env.done:
+        e = G.resume(trial, env.plan, env.active)
+        assert e.period == env.period and set(e.queue) == set(env.queue)
+        assert np.allclose(e.precision.S, env.precision.S, atol=1e-8)
+        assert np.allclose(e.pairs, env.pairs)
+        env.step(G.greedy(env, rng))
+
+
+def test_suggestions_for_the_next_period():
+    trial = G.Trial(treatments=3, units=6, periods=4)
+    record = np.full((6, 4), -1)
+    record[:, :2] = [[0, 1], [1, 2], [2, 0], [0, -1], [1, 0], [2, 1]]
+    s = G.suggest(trial, record)
+    assert set(s) == {0, 1, 2, 4, 5}  # unit 3 has left
+    assert set(s.values()) <= {0, 1, 2}
+    record[0, 2] = 2  # one unit has its third treatment already
+    there = [True, True, True, False, True, True]
+    assert set(G.suggest(trial, record, there)) == {1, 2, 4, 5}
+    assert set(G.suggest(trial, np.full((6, 4), -1))) == set(range(6))
+
+
+@pytest.mark.parametrize("row", [[0, -1, 1, -1], [3, -1, -1, -1], [0, 1]])
+def test_impossible_records(row):
+    trial = G.Trial(treatments=3, units=2, periods=4)
+    with pytest.raises(ValueError):
+        G.suggest(trial, [row, row])

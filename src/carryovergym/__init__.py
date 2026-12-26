@@ -14,7 +14,9 @@ from .policies import (
     features,
     greedy,
     random_policy,
+    resume,
     run,
+    suggest,
     williams,
 )
 
@@ -33,7 +35,9 @@ __all__ = [
     "features",
     "greedy",
     "random_policy",
+    "resume",
     "run",
+    "suggest",
     "williams",
 ]
 __version__ = "0.1.0"

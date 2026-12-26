@@ -51,6 +51,11 @@ print(info["pair_variance"])
 
 trial = G.Trial(dropout=0.15)  # reference policies
 print(G.evaluate(trial, G.greedy, episodes=100).mean())
+
+# a real trial after two periods: unit 3 has left, what do the others get next?
+trial = G.Trial(treatments=3, units=6, periods=4)
+record = [[0, 1, -1, -1], [1, 2, -1, -1], [2, 0, -1, -1], [0, -1, -1, -1], [1, 0, -1, -1], [2, 1, -1, -1]]
+print(G.suggest(trial, record))  # {unit: treatment}
 ```
 
 | Part | Content |
